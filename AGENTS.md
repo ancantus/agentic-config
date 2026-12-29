@@ -1,17 +1,5 @@
-# Global agent instructions
-
-<!-- TEMPLATE: edit this file; it is deployed verbatim to every provider CLI.
-     Keep it short and concrete. Project-level AGENTS.md/CLAUDE.md files
-     override or add to this guidance. -->
-
-## General
-
-- TODO: working style preferences that should apply in every project.
-
-## Verification
-
-- TODO: e.g. "Run the project's tests/typecheck before declaring done."
-
-## Safety
-
-- TODO: e.g. destructive commands, secrets, generated files.
+- Use the `unslop` skill for any writing. This includes docs, READMEs, PR descriptions, code comments, and responses.
+- Prefer the language package manager for dev software, then the OS package manager (`winget` on Windows, distro package manager on Linux).
+- Do manual user-level installs, such as direct downloads, archives, or installer scripts, only when the user requests it or confirms it in response to a question. Managed packages receive required security updates.
+- Do not merge a PR unless the user explicitly instructs it. The user's merge is their review of AI work, especially when the PR is under the user's own GitHub account and no independent maintainer reviews it.
+- Do not submit durable changes to the internet to repos the user does not own without explicit permission. PRs to the user's own GitHub repos are fine. Do not burden other maintainers with low-quality AI submissions.
