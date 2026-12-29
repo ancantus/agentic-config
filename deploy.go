@@ -94,7 +94,15 @@ func runDeploy(p *Payload, names []string, home string, isUpdate bool) int {
 		if p.hasOverlay(name) || p.hasOverlaySkills(name) {
 			note = " (with overlay)"
 		}
-		fmt.Printf("%s: deployed instructions%s + %d skill(s)\n", name, note, len(p.skillsFor(name)))
+		msg := fmt.Sprintf("deployed instructions%s + %d skill(s)", note, len(p.skillsFor(name)))
+		if updated, err := deployModelsConfig(p, p.Providers[name], home); err != nil {
+			fmt.Fprintf(os.Stderr, "%s: models: %v\n", name, err)
+			failures++
+			continue
+		} else if updated {
+			msg += " + models"
+		}
+		fmt.Printf("%s: %s\n", name, msg)
 	}
 	if failures > 0 {
 		return 1

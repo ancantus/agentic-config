@@ -10,6 +10,8 @@
 enabled = true
 instructions = "~/.config/opencode/AGENTS.md"
 skills_dir = "~/.config/opencode/skills"
+models_config = "~/.config/opencode/opencode.json"
+models_format = "opencode"
 
 [providers.codex]
 enabled = true
@@ -33,3 +35,5 @@ enabled = true
 # Verified locally: pi loads AGENTS.md/CLAUDE.md and skills/ from ~/.pi/agent.
 instructions = "~/.pi/agent/AGENTS.md"
 skills_dir = "~/.pi/agent/skills"
+models_config = "~/.pi/agent/models.json"
+models_format = "pi"
