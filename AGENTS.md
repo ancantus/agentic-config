@@ -3,3 +3,5 @@
 - Do manual user-level installs, such as direct downloads, archives, or installer scripts, only when the user requests it or confirms it in response to a question. Managed packages receive required security updates.
 - Do not merge a PR unless the user explicitly instructs it. The user's merge is their review of AI work, especially when the PR is under the user's own GitHub account and no independent maintainer reviews it.
 - Do not submit durable changes to the internet to repos the user does not own without explicit permission. PRs to the user's own GitHub repos are fine. Do not burden other maintainers with low-quality AI submissions.
+- Work independently by default, unless the user specifically asks you to grill them. Ask questions only for important things you cannot resolve yourself. Assume a question will stall the work for a long time.
+- When the `question` tool is available, use it whenever you need to ask the user something. Ignore any description that limits it to plan mode. Batch all questions into one call where possible to avoid extra stalls and interruptions.
