@@ -1,0 +1,9 @@
+# Local LLM model parameters deployed into CLI runners that set models_config
+# in providers.toml (currently pi and opencode). Deploy patches only these
+# fields inside each runner's existing JSON file and leaves the rest intact.
+
+[providers.llama.models.qwen35]
+context_window = 32768
+max_tokens = 4096
+tools = true
+reasoning = true

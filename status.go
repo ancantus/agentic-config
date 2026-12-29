@@ -41,6 +41,9 @@ func runStatus(p *Payload, names []string, home string) int {
 					"managed skill removed from payload; redeploy to delete"})
 			}
 		}
+		if row, ok := checkModelsConfig(p, name, pr, home); ok {
+			rows = append(rows, row)
+		}
 	}
 	printStatusTable(rows)
 	for _, r := range rows {

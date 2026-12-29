@@ -13,7 +13,7 @@ import (
 	"github.com/pelletier/go-toml/v2"
 )
 
-//go:embed AGENTS.md providers.toml skills overlay
+//go:embed AGENTS.md providers.toml models.toml skills overlay
 var embeddedFS embed.FS
 
 type FileContent struct {
@@ -27,6 +27,9 @@ type Provider struct {
 	InstructionsWindows string `toml:"instructions_windows"`
 	SkillsDir           string `toml:"skills_dir"`
 	SkillsDirWindows    string `toml:"skills_dir_windows"`
+	ModelsConfig        string `toml:"models_config"`
+	ModelsConfigWindows string `toml:"models_config_windows"`
+	ModelsFormat        string `toml:"models_format"`
 }
 
 type providersFile struct {
@@ -40,6 +43,7 @@ type providersFile struct {
 type Payload struct {
 	Instructions  FileContent
 	Providers     map[string]Provider
+	Models        *ModelsFile
 	Skills        map[string]map[string]FileContent
 	Overlays      map[string]FileContent
 	OverlaySkills map[string]map[string]map[string]FileContent
@@ -81,6 +85,15 @@ func loadPayload(source string) (*Payload, error) {
 		return nil, fmt.Errorf("providers.toml defines no providers")
 	}
 
+	var models *ModelsFile
+	if modelsRaw, ok := files["models.toml"]; ok {
+		var mf ModelsFile
+		if err := toml.Unmarshal(modelsRaw.Data, &mf); err != nil {
+			return nil, fmt.Errorf("parsing models.toml: %w", err)
+		}
+		models = &mf
+	}
+
 	skills := map[string]map[string]FileContent{}
 	for key := range files {
 		parts := strings.Split(key, "/")
@@ -105,6 +118,7 @@ func loadPayload(source string) (*Payload, error) {
 	return &Payload{
 		Instructions:  instr,
 		Providers:     pf.Providers,
+		Models:        models,
 		Skills:        skills,
 		Overlays:      overlays,
 		OverlaySkills: overlaySkills,
@@ -171,7 +185,7 @@ func loadEmbeddedFiles() (map[string]FileContent, error) {
 		if d.IsDir() {
 			return nil
 		}
-		if path != "AGENTS.md" && path != "providers.toml" && !strings.HasPrefix(path, "skills/") && !strings.HasPrefix(path, "overlay/") {
+		if path != "AGENTS.md" && path != "providers.toml" && path != "models.toml" && !strings.HasPrefix(path, "skills/") && !strings.HasPrefix(path, "overlay/") {
 			return nil
 		}
 		data, err := embeddedFS.ReadFile(path)
@@ -217,7 +231,7 @@ func loadSourceFiles(root string) (map[string]FileContent, error) {
 		if !d.Type().IsRegular() {
 			return nil
 		}
-		if relSlash != "AGENTS.md" && relSlash != "providers.toml" && !strings.HasPrefix(relSlash, "skills/") && !strings.HasPrefix(relSlash, "overlay/") {
+		if relSlash != "AGENTS.md" && relSlash != "providers.toml" && relSlash != "models.toml" && !strings.HasPrefix(relSlash, "skills/") && !strings.HasPrefix(relSlash, "overlay/") {
 			return nil
 		}
 		data, err := os.ReadFile(path)
