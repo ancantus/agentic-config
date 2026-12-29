@@ -21,9 +21,31 @@ agentic-config status    # report missing / in-sync / drifted per provider
 agentic-config update    # redeploy the payload baked into this binary
 ```
 
-Status: scaffolding phase. Decided: Go binary with baked payload
-(`go:embed`, `--source` override for development), current-OS-only
-targeting, hybrid symlink/copy deployment, explicit per-provider enable
-flags, skills deployed as-is and mirrored managed-only, `update` =
-redeploy embedded payload, MCP deferred. See
-[docs/decisions.md](docs/decisions.md).
+## Building and installing
+
+Requires a Go toolchain (tested with Go 1.27):
+
+```sh
+make build          # ./bin/agentic-config
+make build-windows  # cross-compile ./bin/agentic-config.exe
+make install        # build + copy to ~/bin/agentic-config
+```
+
+## How deployment works
+
+- The payload (`AGENTS.md`, `providers.toml`, `skills/`) is baked into the
+  binary with `go:embed`. `--source <checkout>` reads a checkout from disk
+  instead (development; links point straight into the checkout).
+- Embedded payloads are materialised to `~/.config/agentic-config/payload/`
+  on symlink platforms so providers can symlink to real files.
+- Linux/WSL: provider files are symlinks into the payload. Windows: copies
+  (provider paths are home-relative, overridable per provider in
+  `providers.toml` via `instructions_windows` / `skills_dir_windows`).
+- Deploys overwrite silently. A manifest
+  (`~/.config/agentic-config/manifest.json`) tracks deployed skills so
+  skills removed from this repo are deleted on redeploy — unmanaged skills
+  in target dirs are never touched.
+- `status` compares content hashes and link targets; exit 1 if anything is
+  missing or drifted.
+
+Decisions and rationale: [docs/decisions.md](docs/decisions.md).

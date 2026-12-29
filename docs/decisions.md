@@ -49,11 +49,22 @@ must be materialised to a real directory on disk (payload store) for provider
 files to symlink to; `--source` mode can symlink into the checkout directly.
 Windows copies from the same payload.
 
+## As built (v1)
+
+- Payload store: `~/.config/agentic-config/payload/`, manifest:
+  `~/.config/agentic-config/manifest.json` (same layout on Windows under
+  `%USERPROFILE%\.config\agentic-config\`).
+- Windows provider paths: home-relative suffixes mirror the Linux layout;
+  per-provider `instructions_windows` / `skills_dir_windows` overrides exist
+  in `providers.toml` for any provider that differs. Not yet verified on a
+  real Windows machine.
+- Remote: public `github.com/ancantus/agentic-config`, created and pushed
+  at scaffold time; v1 pushed after the build verified. Go toolchain was
+  installed user-locally at `~/opt/go` on the Fedora dev machine.
+
 ## Open questions
 
-- Payload store and skills-manifest locations (likely under
-  `~/.config/agentic-config/` resp. state dir; decide at build).
-- Windows per-provider home-relative paths: verify at build time.
-- Remote creation / first commit timing.
-- Build v1 now, or grill another batch (payload store, manifest, exact
-  flags, error cases) first?
+- MCP design (future): layout in `mcp/`, per-provider transforms/merges.
+- Verify Windows paths and copy-mode behaviour on a real Windows machine.
+- Per-provider skills-dir paths for OpenCode/Codex/Claude still taken from
+  docs conventions — re-verify against each CLI at first real use.
