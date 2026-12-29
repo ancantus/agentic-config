@@ -14,7 +14,7 @@ Usage:
   agentic-config <command> [flags]
 
 Commands:
-  deploy   Deploy AGENTS.md instructions and skills to all enabled providers
+  deploy   Deploy AGENTS.md instructions (plus per-provider overlays) and skills to all enabled providers
   update   Redeploy the payload embedded in this binary (same as deploy)
   status   Show missing / in-sync / drifted per provider (exit 1 if any drift)
 
