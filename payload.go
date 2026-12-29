@@ -367,14 +367,25 @@ func (p *Payload) hasAnyOverlay() bool {
 }
 
 // skillsFor returns the effective skills for one provider: every global
-// skill, with same-named overlay skills replaced by the overlay version.
+// skill, with same-named overlay skills merged over them file by file.
+// Overlay files win on a path collision. Global files the overlay does
+// not name stay in place.
 func (p *Payload) skillsFor(provider string) map[string]map[string]FileContent {
 	effective := make(map[string]map[string]FileContent, len(p.Skills))
 	for name, files := range p.Skills {
-		effective[name] = files
+		merged := make(map[string]FileContent, len(files))
+		for rel, content := range files {
+			merged[rel] = content
+		}
+		effective[name] = merged
 	}
 	for name, files := range p.OverlaySkills[provider] {
-		effective[name] = files
+		if effective[name] == nil {
+			effective[name] = map[string]FileContent{}
+		}
+		for rel, content := range files {
+			effective[name][rel] = content
+		}
 	}
 	return effective
 }

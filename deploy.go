@@ -157,17 +157,13 @@ func cleanRelPath(rel string) (string, error) {
 	return clean, nil
 }
 
+// copySkill makes destDir match files exactly. The previous contents are
+// removed first, so stale files cannot linger past a deploy and the
+// result hashes to the current payload. RemoveAll on a stale symlink
+// removes the link itself, not its target.
 func copySkill(files map[string]FileContent, destDir, srcRoot string) error {
-	if info, err := os.Lstat(destDir); err == nil {
-		if info.Mode()&os.ModeSymlink != 0 {
-			if err := os.Remove(destDir); err != nil {
-				return err
-			}
-		} else if !info.IsDir() {
-			if err := os.Remove(destDir); err != nil {
-				return err
-			}
-		}
+	if err := os.RemoveAll(destDir); err != nil {
+		return err
 	}
 	if err := os.MkdirAll(destDir, 0o755); err != nil {
 		return err

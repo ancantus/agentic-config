@@ -56,8 +56,8 @@ make install        # build + copy to ~/bin/agentic-config
   checkout from disk instead (development; copies come from the checkout).
 - A provider with an `overlay/<provider>/AGENTS.md` file receives the base
   instructions plus that file appended under a heading. Skills under
-  `overlay/<provider>/skills/` deploy to that provider only and replace a
-  same-named global skill for that provider. Everything deploys as a copy
+  `overlay/<provider>/skills/` deploy to that provider only and merge
+  file by file over a same-named global skill. Everything deploys as a copy
   (see below). On Linux, overlay copies reflink from files staged in the
   payload store (`payload/overlay/<provider>/`), so in `--source` mode
   any payload edit needs a redeploy. See `overlay/README.md`.

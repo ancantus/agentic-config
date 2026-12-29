@@ -21,8 +21,9 @@ provider gets the base text unchanged.
 
 For skills, a `skills/<name>/SKILL.md` directory under the provider
 directory deploys to that provider only, on top of the global skills. An
-overlay skill with the same name as a global skill replaces it for that
-provider.
+overlay skill with the same name as a global skill merges over it file
+by file. Global files the overlay does not name stay in place for that
+provider. An overlay file with the same path as a global file wins.
 
 Rules:
 
