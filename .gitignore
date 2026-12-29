@@ -1,4 +1,4 @@
-# build artifacts (language TBD)
+# build artifacts
 bin/
 dist/
 target/
