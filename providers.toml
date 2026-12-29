@@ -1,0 +1,32 @@
+# Draft: provider -> global destinations on this machine (Linux).
+# Providers are targeted only when enabled = true (batch-1 decision).
+# TODO verify each path against the provider CLI/docs before enabling.
+# Windows locations (%USERPROFILE%\...) are TBD; WSL deploys Linux homes only.
+
+[providers.opencode]
+enabled = true
+instructions = "~/.config/opencode/AGENTS.md"
+skills_dir = "~/.config/opencode/skills"
+
+[providers.codex]
+enabled = true
+instructions = "~/.codex/AGENTS.md"
+skills_dir = "~/.codex/skills"
+
+[providers.claude]
+enabled = true
+instructions = "~/.claude/CLAUDE.md"
+skills_dir = "~/.claude/skills"
+
+[providers.gemini]
+enabled = true
+# Antigravity/Gemini. Verified: ~/.gemini/GEMINI.md is a global standalone
+# file for both Antigravity and Gemini CLI. Skills: Antigravity personal dir.
+instructions = "~/.gemini/GEMINI.md"
+skills_dir = "~/.gemini/config/skills"
+
+[providers.pi]
+enabled = true
+# Verified locally: pi loads AGENTS.md/CLAUDE.md and skills/ from ~/.pi/agent.
+instructions = "~/.pi/agent/AGENTS.md"
+skills_dir = "~/.pi/agent/skills"

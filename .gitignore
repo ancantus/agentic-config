@@ -1,0 +1,7 @@
+# build artifacts (language TBD)
+bin/
+dist/
+target/
+__pycache__/
+node_modules/
+*.exe
