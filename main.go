@@ -46,7 +46,9 @@ func run(args []string) int {
 	}
 	switch args[0] {
 	case "-h", "--help", "help":
-		fmt.Fprint(os.Stdout, usage)
+		if _, err := fmt.Fprint(os.Stdout, usage); err != nil {
+			return 1
+		}
 		return 0
 	}
 	cmd := args[0]

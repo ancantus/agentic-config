@@ -1,5 +1,7 @@
 # agentic-config
 
+[![CI](https://github.com/ancantus/agentic-config/actions/workflows/ci.yml/badge.svg)](https://github.com/ancantus/agentic-config/actions/workflows/ci.yml)
+
 Source of truth for global agent configuration, plus a small cross-platform
 tool that deploys it to every coding-agent CLI used via T3 Code (and direct
 CLI invocation) on Linux, Windows, and WSL.
@@ -22,6 +24,10 @@ agentic-config update    # redeploy the payload baked into this binary
 ```
 
 ## Building and installing
+
+CI runs on every pull request: `gofmt` formatting check, golangci-lint
+(see `.golangci.yml`), and vet/test/build for Linux + Windows. These checks
+are required on `main`.
 
 Requires a Go toolchain (tested with Go 1.27):
 
