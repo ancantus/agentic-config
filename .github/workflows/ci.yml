@@ -68,3 +68,13 @@ jobs:
           GOOS: windows
           GOARCH: amd64
         run: go build -o /tmp/agentic-config.exe .
+      - name: Upload build artifacts (1 day)
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: agentic-config-${{ github.sha }}
+          path: |
+            /tmp/agentic-config
+            /tmp/agentic-config.exe
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
