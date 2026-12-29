@@ -64,7 +64,7 @@ Windows copies from the same payload.
 | Decision | Choice |
 | --- | --- |
 | Overlay layout | **`overlay/<provider>/` directories.** Supersedes the flat `overlays/<provider>.md` files from batch 4, which never shipped outside the feature branch. The provider directory holds `AGENTS.md` and, optionally, `skills/`. |
-| Overlay skills | **Per-provider, on top of global.** `overlay/<provider>/skills/<name>/` deploys to that provider only. A same-named overlay skill replaces the global one for that provider. Manifest pruning tracks the effective per-provider skill set, so removing an overlay skill redeploys back to the global version. |
+| Overlay skills | **Per-provider, on top of global.** `overlay/<provider>/skills/<name>/` deploys to that provider only. A same-named overlay skill merges over the global one file by file (overlay wins on a path collision, unnamed global files stay), so the overlay appends to the global deploy instead of replacing it. Manifest pruning tracks the effective per-provider skill set, so removing an overlay skill redeploys back to the global version. Skill directories deploy mirrored: stale files in a deployed skill dir are removed so the result hashes to the current payload. |
 | Store layout | **Mirrored.** Composed instructions land at `payload/overlay/<provider>/AGENTS.md` and overlay skills at `payload/overlay/<provider>/skills/<skill>/`, regenerated at deploy time like the batch 4 composed files. |
 
 Batch 4 composition and validation choices carry over unchanged.
