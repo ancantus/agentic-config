@@ -27,11 +27,16 @@ func runStatus(p *Payload, names []string, home string) int {
 	for _, name := range names {
 		pr := p.Providers[name]
 		rows = append(rows, checkInstructions(p, name, pr, home))
-		for _, skill := range skillNames(p) {
+		effective := p.skillNamesFor(name)
+		effectiveSet := map[string]bool{}
+		for _, s := range effective {
+			effectiveSet[s] = true
+		}
+		for _, skill := range effective {
 			rows = append(rows, checkSkill(p, name, skill, pr, home))
 		}
 		for _, old := range manifest.Providers[name].Skills {
-			if _, ok := p.Skills[old]; !ok {
+			if !effectiveSet[old] {
 				rows = append(rows, statusRow{name, "skill:" + old, "drifted",
 					"managed skill removed from payload; redeploy to delete"})
 			}
@@ -106,18 +111,9 @@ func checkInstructions(p *Payload, name string, pr Provider, home string) status
 		row.status, row.detail = "drifted", "content differs from payload"
 		return row
 	}
-	if symlinkMode() {
-		expected := p.instructionsSourcePath(name, home)
-		if info.Mode()&os.ModeSymlink == 0 {
-			row.status, row.detail = "drifted", "regular file; expected symlink to "+expected
-			return row
-		}
+	if info.Mode()&os.ModeSymlink != 0 {
 		target, _ := resolveLink(dest)
-		if target != filepath.Clean(expected) {
-			row.status, row.detail = "drifted", fmt.Sprintf("symlink to %s; expected %s", target, expected)
-			return row
-		}
-		row.status, row.detail = "in-sync", "symlink -> "+expected
+		row.status, row.detail = "drifted", fmt.Sprintf("symlink to %s; expected a copy", target)
 		return row
 	}
 	row.status, row.detail = "in-sync", "copy matches payload"
@@ -153,25 +149,16 @@ func checkSkill(p *Payload, name, skill string, pr Provider, home string) status
 		return row
 	}
 	want := map[string]string{}
-	for rel, content := range p.Skills[skill] {
+	for rel, content := range p.skillsFor(name)[skill] {
 		want[filepath.ToSlash(rel)] = hashBytes(content.Data)
 	}
 	if detail, same := compareHashes(want, deployed); !same {
 		row.status, row.detail = "drifted", detail
 		return row
 	}
-	if symlinkMode() {
-		expected := filepath.Join(p.skillsSourceRoot(home), skill)
-		if info.Mode()&os.ModeSymlink == 0 {
-			row.status, row.detail = "drifted", "real directory; expected symlink to "+expected
-			return row
-		}
+	if info.Mode()&os.ModeSymlink != 0 {
 		target, _ := resolveLink(dest)
-		if target != filepath.Clean(expected) {
-			row.status, row.detail = "drifted", fmt.Sprintf("symlink to %s; expected %s", target, expected)
-			return row
-		}
-		row.status, row.detail = "in-sync", "symlink -> "+expected
+		row.status, row.detail = "drifted", fmt.Sprintf("symlink to %s; expected a copy directory", target)
 		return row
 	}
 	row.status, row.detail = "in-sync", "copy matches payload"
