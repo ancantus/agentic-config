@@ -1,0 +1,2 @@
+- Use the `gh` command for GitHub tasks such as issues, pull requests, releases, and repository queries.
+- `gh` is already authenticated and signed in. Do not run auth setup or checks before using it.
