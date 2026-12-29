@@ -105,10 +105,12 @@ In priority order:
 4. **Verify on real Windows**: copy-mode deployment, per-provider Windows
    home-relative paths (set `*_windows` overrides in `providers.toml` where
    a provider differs), and `make install` equivalent (`%USERPROFILE%\bin`).
-5. **Design the MCP phase** (see `mcp/README.md` open questions): source
-   format, per-provider transforms/merges, secrets handling for a public
-   repo, per-provider enable subsets, drift reporting. Explicitly
-   undecided so far — do not assume a merge model was agreed.
+5. **MCP: out of scope for now, firmly down the line.** This repo is
+   public and MCP deployment would require a secret-injection design
+   (env references substituted at deploy time, never literal secrets)
+   that does not exist yet. No partial MCP work until that design is
+   done; see `mcp/README.md` for context and open questions. Do not
+   assume a merge model was agreed.
 6. **Optional:** GitHub release artifacts + install scripts for new
    machines (today each machine builds from a checkout and needs Go);
    a self-updating binary was *not* chosen (`update` = redeploy embedded).

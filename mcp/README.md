@@ -1,20 +1,26 @@
-# MCP server configurations (future)
+# MCP server configurations (out of scope for now)
 
-Not deployed yet. Providers store MCP servers in different files and
-formats, examples:
+**Out of scope.** MCP is firmly deferred: this repo is public, and MCP
+deployment would need a secret-injection design (e.g. env-var references
+substituted at deploy time, never literal secrets in the repo) before it
+can be considered. Don't do partial MCP work until that design exists.
+
+For context, providers store MCP servers in different files and formats,
+examples:
 
 - OpenCode: `mcp.servers` in `opencode.json`
 - Codex: `[mcp_servers]` in `~/.codex/config.toml`
 - Claude Code: `mcpServers` in `~/.claude.json`
 - Gemini: `mcpServers` in `~/.gemini/settings.json`
 
-How MCP deployment will work is **not yet decided** (explicitly deferred
-during project grilling: "future work, not sure how this would work yet").
-Candidate approach: merge/transform definitions into each provider's
-existing config, preserving auth and unrelated settings, never overwriting
-whole files.
+No deployment model has been decided — MCP was deferred during project
+grilling ("future work, not sure how this would work yet") and later ruled
+out of scope for now because of the public-repo/secret-injection problem.
+If revisited, the likely candidate approach is merging/transforming
+definitions into each provider's existing config, preserving auth and
+unrelated settings, never overwriting whole files.
 
-Open design questions for that phase:
+Open design questions for any future phase:
 
 - Canonical source format here: one shared server list transformed per
   provider, or per-provider files?
