@@ -11,7 +11,7 @@ CLI invocation) on Linux, Windows, and WSL.
 | Path | Purpose |
 | --- | --- |
 | `AGENTS.md` | Global instructions deployed to every provider CLI. |
-| `overlays/` | Optional per-provider instruction overlays (`<provider>.md`), appended to `AGENTS.md` for that provider only. See `overlays/README.md`. |
+| `overlay/` | Optional per-provider overlays: `overlay/<provider>/AGENTS.md` appended to `AGENTS.md` for that provider, plus per-provider skills under `overlay/<provider>/skills/`. See `overlay/README.md`. |
 | `skills/` | Skills (`<name>/SKILL.md`) deployed to each provider's skills directory. |
 | `mcp/` | Out of scope for now (public repo; would need a secret-injection design first). Context only — see `mcp/README.md`. |
 | `providers.toml` | Provider -> global config destinations, gated by `enabled`. Some paths verified against provider docs/local installs; see `docs/decisions.md`. |
@@ -51,27 +51,31 @@ make install        # build + copy to ~/bin/agentic-config
 
 ## How deployment works
 
-- The payload (`AGENTS.md`, `providers.toml`, `skills/`, `overlays/`) is
+- The payload (`AGENTS.md`, `providers.toml`, `skills/`, `overlay/`) is
   baked into the binary with `go:embed`. `--source <checkout>` reads a
-  checkout from disk instead (development; links point straight into the
-  checkout, except overlay providers as below).
-- A provider with an `overlays/<provider>.md` file receives the base
-  instructions plus that file appended under a heading. On symlink
-  platforms the composed file lives in the payload store
-  (`payload/overlays/<provider>.md`), so in `--source` mode base and
-  overlay edits need a redeploy to reach overlay providers. Providers
-  without an overlay keep linking straight to `AGENTS.md`. See
-  `overlays/README.md`.
+  checkout from disk instead (development; copies come from the checkout).
+- A provider with an `overlay/<provider>/AGENTS.md` file receives the base
+  instructions plus that file appended under a heading. Skills under
+  `overlay/<provider>/skills/` deploy to that provider only and replace a
+  same-named global skill for that provider. Everything deploys as a copy
+  (see below). On Linux, overlay copies reflink from files staged in the
+  payload store (`payload/overlay/<provider>/`), so in `--source` mode
+  any payload edit needs a redeploy. See `overlay/README.md`.
 - Embedded payloads are materialised to `~/.config/agentic-config/payload/`
-  on symlink platforms so providers can symlink to real files.
-- Linux/WSL: provider files are symlinks into the payload. Windows: copies
-  (provider paths are home-relative, overridable per provider in
-  `providers.toml` via `instructions_windows` / `skills_dir_windows`).
+  on Linux, so copies can reflink from real files, composed overlay files
+  included.
+- Linux/WSL: copies. Where the filesystem supports reflinks (btrfs, XFS),
+  a copy is a copy-on-write clone of the source file and costs no extra
+  space until edited. Filesystems without reflink support fall back to a
+  plain copy. Windows: plain copies (provider paths are home-relative,
+  overridable per provider in `providers.toml` via
+  `instructions_windows` / `skills_dir_windows`).
 - Deploys overwrite silently. A manifest
   (`~/.config/agentic-config/manifest.json`) tracks deployed skills so
   skills removed from this repo are deleted on redeploy — unmanaged skills
   in target dirs are never touched.
-- `status` compares content hashes and link targets; exit 1 if anything is
-  missing or drifted.
+- `status` compares deployed content against the effective payload for
+  each provider (base plus overlay where one applies); exit 1 if anything
+  is missing or drifted.
 
 Decisions and rationale: [docs/decisions.md](docs/decisions.md).

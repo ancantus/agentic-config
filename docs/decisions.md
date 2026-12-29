@@ -59,6 +59,25 @@ Windows copies from the same payload.
 | Symlink targets | **Composed file in the store** — on symlink platforms an overlay provider links to `payload/overlays/<provider>.md` (generated at deploy time, in embedded and `--source` mode alike). Other providers keep their current target, so this change moves no existing links. Windows copies the composed bytes, as it copies the base today. |
 | `--source` freshness | **Redeploy to refresh** — composed files are snapshots from deploy time. Editing the base or overlay file in a checkout does not update overlay providers until the next deploy, unlike base-only providers whose links point into the checkout. |
 
+## Batch 5 (2026-12-29)
+
+| Decision | Choice |
+| --- | --- |
+| Overlay layout | **`overlay/<provider>/` directories.** Supersedes the flat `overlays/<provider>.md` files from batch 4, which never shipped outside the feature branch. The provider directory holds `AGENTS.md` and, optionally, `skills/`. |
+| Overlay skills | **Per-provider, on top of global.** `overlay/<provider>/skills/<name>/` deploys to that provider only. A same-named overlay skill replaces the global one for that provider. Manifest pruning tracks the effective per-provider skill set, so removing an overlay skill redeploys back to the global version. |
+| Store layout | **Mirrored.** Composed instructions land at `payload/overlay/<provider>/AGENTS.md` and overlay skills at `payload/overlay/<provider>/skills/<skill>/`, regenerated at deploy time like the batch 4 composed files. |
+
+Batch 4 composition and validation choices carry over unchanged.
+
+## Batch 6 (2026-12-29)
+
+| Decision | Choice |
+| --- | --- |
+| Deploy method everywhere | **Copies only. No symlinks.** Symlinking deployed files into the checkout or store surprised users (editing a deployed file edited the source) and forced per-mode rules in `status`. Linux/WSL and Windows now deploy identically. |
+| Reflink | **FICLONE on Linux where supported, plain copy otherwise.** Implemented with `syscall.Syscall(SYS_IOCTL)` in `reflink_linux.go`, with no extra dependency. ext4, tmpfs, drvfs, and cross-device copies fall back to writing the payload bytes. Windows and other platforms plain-copy through the stub in `reflink_other.go`. |
+| Embedded payload store | **Reflink staging only.** On Linux the embedded payload still materialises to `~/.config/agentic-config/payload/` so reflink has a real source file. In `--source` mode only composed overlay content stages there; everything else reflinks straight from the checkout. Windows materialises nothing. Stale store files from symlink-era deploys are unused and harmless. |
+| Status | **One expectation.** Every artifact must be a regular file or directory whose bytes match the effective payload for that provider. No link-target checks remain, so switching between embedded and `--source` mode no longer reports drift by itself. A stale symlink where a copy belongs counts as drift. |
+
 ## As built (v1)
 
 - Payload store: `~/.config/agentic-config/payload/`, manifest:
@@ -128,16 +147,14 @@ In priority order:
 ## Known limitations
 
 - **Overwrite silently**: no backups and no dry-run by default. Manual
-  edits to Windows copies (or pre-existing regular files where a symlink
-  is expected) are lost on the next deploy.
-- **Mode-dependent status**: `status` expects the exact symlink target for
-  the current mode (embedded store vs `--source` checkout). Switching
-  modes reports drift until you redeploy in the new mode. By design.
-- **Overlay freshness**: a provider with an overlay links to a composed
-  snapshot in the payload store, regenerated at deploy time. Editing
-  `AGENTS.md` or the overlay in a `--source` checkout reports drift under
-  `status` until you redeploy. Base-only providers in `--source` mode stay
-  live-linked to the checkout.
+  edits to deployed files (instructions or skills, any platform) are lost
+  on the next deploy. Stale symlinks from pre-copy versions are replaced
+  by copies.
+- **Snapshots, not live links**: deployed files are copies taken at
+  deploy time (reflinked on Linux where supported, plain copies
+  elsewhere). Editing `AGENTS.md`, an overlay, or a skill in a
+  `--source` checkout reports drift under `status` until you redeploy.
+  Nothing live-links into a checkout any more.
 - **update is not pull+rebuild**: it only reapplies the baked payload.
   Pulling the repo and running `make install` is a manual step.
 - **Skills**: only directories containing `SKILL.md` deploy; loose files
