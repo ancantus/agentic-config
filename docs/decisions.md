@@ -4,7 +4,7 @@
 
 | Decision | Choice |
 | --- | --- |
-| Language/runtime | **Go binary** — single cross-compiled binary, no runtime needed per machine. Note: Go toolchain is not yet installed on this Fedora machine (`dnf` available). |
+| Language/runtime | **Go binary** — single cross-compiled binary, no runtime needed per machine. (At decision time no Go toolchain was installed on the Fedora dev machine; Fedora's `golang` package was installed later the same day — see As built.) |
 | OS targeting | **Current OS only** — running in WSL/Linux deploys Linux homes; running on Windows deploys `%USERPROFILE%` homes. No cross-deploy to `/mnt/c/...`. |
 | Deploy method | **Hybrid** — symlinks on Linux/WSL, copies on Windows; `status` compares hashes either way. |
 | Provider selection | **Explicit `enabled` flag** per provider in `providers.toml`. No auto-detection. Exact v1 enabled set: TBD (batch 2). |
@@ -59,12 +59,77 @@ Windows copies from the same payload.
   in `providers.toml` for any provider that differs. Not yet verified on a
   real Windows machine.
 - Remote: public `github.com/ancantus/agentic-config`, created and pushed
-  at scaffold time; v1 pushed after the build verified. Go toolchain was
-  installed user-locally at `~/opt/go` on the Fedora dev machine.
+  at scaffold time; v1 pushed after the build verified.
+- Toolchain on the Fedora dev machine: Fedora-managed `golang` via `dnf`
+  (`/usr/bin/go`, 1.27.5). A temporary tarball install at `~/opt/go` was
+  used for the first build and fully removed the same day, along with its
+  caches (`~/go`, `~/.cache/go-build`, `~/.config/go`).
+- CI (added after v1, PR #1): `.github/workflows/ci.yml` runs `format`
+  (gofmt check), `lint` (golangci-lint v2.16.0 via
+  `golangci/golangci-lint-action@v10.0.0`, config `.golangci.yml`), and
+  `build` (vet + test + Linux/Windows builds) on PRs and pushes to `main`.
+  A branch ruleset on `main` (id 30767996, "main - PR + required CI
+  checks") requires a PR plus all three checks, strict up-to-date branches;
+  repo-admin bypass is enabled. The new lint config surfaced 4 errcheck
+  findings in v1 code, fixed in PR #1.
+- Deployed on the Fedora dev machine at handoff: binary at
+  `~/bin/agentic-config`, payload store at
+  `~/.config/agentic-config/payload/`, all five providers `in-sync`.
+  The deployed `AGENTS.md` is still the TODO template — filling it in is
+  next step 1 below. Note editing a provider symlink edits the store file,
+  which the next `update`/redeploy overwrites; edit the repo file instead.
+- CLI presence on the dev machine at handoff: `opencode`, `codex`, `pi`
+  binaries present; `claude`, `gemini`, `antigravity` binaries absent
+  (providers enabled in `providers.toml` regardless — destinations are
+  created whether or not the CLI is installed); `copilot` is a stub that
+  reports the CLI is not actually installed.
+- Tests: the repo has no automated tests yet (`go test ./...` in CI
+  compiles everything but runs zero tests). v1 was verified with a
+  one-off sandbox script against a fake `$HOME` (not committed).
 
-## Open questions
+## Next steps (handoff, 2026-12-29)
 
-- MCP design (future): layout in `mcp/`, per-provider transforms/merges.
-- Verify Windows paths and copy-mode behaviour on a real Windows machine.
-- Per-provider skills-dir paths for OpenCode/Codex/Claude still taken from
-  docs conventions — re-verify against each CLI at first real use.
+In priority order:
+
+1. **Fill in `AGENTS.md`** with real global instructions (replace the TODO
+   template), then propagate: `make install` + `agentic-config update`,
+   or `agentic-config deploy --source ~/projects/agentic-config`.
+   Remember `update` alone does not pick up repo edits — the payload is
+   baked at build time.
+2. **Add the first real skill** under `skills/<name>/SKILL.md`, deploy, and
+   confirm each provider actually loads it from the path in
+   `providers.toml`. Skills dirs verified so far: Pi, Antigravity.
+   Still to confirm against the CLIs: OpenCode, Codex, Claude.
+3. **Add automated tests** for payload loading, provider selection,
+   status comparisons, and manifest-managed skill deletion (temp `$HOME`).
+4. **Verify on real Windows**: copy-mode deployment, per-provider Windows
+   home-relative paths (set `*_windows` overrides in `providers.toml` where
+   a provider differs), and `make install` equivalent (`%USERPROFILE%\bin`).
+5. **MCP: out of scope for now, firmly down the line.** This repo is
+   public and MCP deployment would require a secret-injection design
+   (env references substituted at deploy time, never literal secrets)
+   that does not exist yet. No partial MCP work until that design is
+   done; see `mcp/README.md` for context and open questions. Do not
+   assume a merge model was agreed.
+6. **Optional:** GitHub release artifacts + install scripts for new
+   machines (today each machine builds from a checkout and needs Go);
+   a self-updating binary was *not* chosen (`update` = redeploy embedded).
+
+## Known limitations
+
+- **Overwrite silently**: no backups and no dry-run by default. Manual
+  edits to Windows copies (or pre-existing regular files where a symlink
+  is expected) are lost on the next deploy.
+- **Mode-dependent status**: `status` expects the exact symlink target for
+  the current mode (embedded store vs `--source` checkout). Switching
+  modes reports drift until you redeploy in the new mode. By design.
+- **update is not pull+rebuild**: it only reapplies the baked payload.
+  Pulling the repo and running `make install` is a manual step.
+- **Skills**: only directories containing `SKILL.md` deploy; loose files
+  under `skills/` are ignored. Deleting a skill from the repo deletes the
+  deployed copy only if this tool deployed it (manifest-tracked).
+- **Deploy errors** (reported per provider, exit 1) if a destination path
+  is an existing directory.
+- **Admin bypass**: the `main` ruleset allows repo admins to bypass, so
+  enforcement applies to normal pushes/PRs, not to an owner's emergency
+  direct push.

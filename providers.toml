@@ -1,7 +1,10 @@
-# Draft: provider -> global destinations on this machine (Linux).
-# Providers are targeted only when enabled = true (batch-1 decision).
-# TODO verify each path against the provider CLI/docs before enabling.
-# Windows locations (%USERPROFILE%\...) are TBD; WSL deploys Linux homes only.
+# Provider -> global destinations, home-relative (same suffixes on Windows
+# unless an *_windows override is set). Providers are targeted only when
+# enabled = true (batch-1 decision).
+# Verified against docs/local installs: gemini instructions+skills, pi
+# instructions+skills. Re-verify opencode/codex/claude skills dirs against
+# each CLI at first real use (see docs/decisions.md). WSL deploys Linux
+# homes only (current-OS-only decision).
 
 [providers.opencode]
 enabled = true

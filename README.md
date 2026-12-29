@@ -12,16 +12,27 @@ CLI invocation) on Linux, Windows, and WSL.
 | --- | --- |
 | `AGENTS.md` | Global instructions deployed to every provider CLI. |
 | `skills/` | Skills (`<name>/SKILL.md`) deployed to each provider's skills directory. |
-| `mcp/` | Per-provider MCP server definitions (future). Each provider has a different config format, so these will need transforms/merges, not plain copies. |
-| `providers.toml` | Draft map of provider -> global config destinations. To be verified per provider. |
+| `mcp/` | Out of scope for now (public repo; would need a secret-injection design first). Context only — see `mcp/README.md`. |
+| `providers.toml` | Provider -> global config destinations, gated by `enabled`. Some paths verified against provider docs/local installs; see `docs/decisions.md`. |
 
-## Planned tool
+## Usage
 
 ```
 agentic-config deploy    # install/update the global config on this machine
 agentic-config status    # report missing / in-sync / drifted per provider
 agentic-config update    # redeploy the payload baked into this binary
+
+Flags for all subcommands:
+  --only <provider>      only target this provider (repeatable)
+  --source <dir>         read payload from a checkout instead of the embedded payload
 ```
+
+## Next steps
+
+Prioritized handoff list (fill in the `AGENTS.md` template, add a first real
+skill and verify each provider loads it, add automated tests, verify the
+Windows path; MCP is out of scope): see
+[docs/decisions.md](docs/decisions.md#next-steps-handoff-2026-12-29).
 
 ## Building and installing
 
