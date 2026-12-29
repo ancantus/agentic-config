@@ -102,12 +102,12 @@ func checkInstructions(p *Payload, name string, pr Provider, home string) status
 		row.status, row.detail = "drifted", "unreadable (broken symlink?): "+err.Error()
 		return row
 	}
-	if !bytes.Equal(data, p.Instructions.Data) {
+	if !bytes.Equal(data, p.instructionsFor(name).Data) {
 		row.status, row.detail = "drifted", "content differs from payload"
 		return row
 	}
 	if symlinkMode() {
-		expected, _ := payloadSourcePaths(p, home)
+		expected := p.instructionsSourcePath(name, home)
 		if info.Mode()&os.ModeSymlink == 0 {
 			row.status, row.detail = "drifted", "regular file; expected symlink to "+expected
 			return row
@@ -161,8 +161,7 @@ func checkSkill(p *Payload, name, skill string, pr Provider, home string) status
 		return row
 	}
 	if symlinkMode() {
-		_, skillsRoot := payloadSourcePaths(p, home)
-		expected := filepath.Join(skillsRoot, skill)
+		expected := filepath.Join(p.skillsSourceRoot(home), skill)
 		if info.Mode()&os.ModeSymlink == 0 {
 			row.status, row.detail = "drifted", "real directory; expected symlink to "+expected
 			return row

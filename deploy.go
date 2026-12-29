@@ -70,8 +70,13 @@ func runDeploy(p *Payload, names []string, home string, isUpdate bool) int {
 	if isUpdate && p.embedded() {
 		fmt.Println("update: redeploying the payload embedded in this binary (rebuild the binary to pick up config changes)")
 	}
-	if p.embedded() && symlinkMode() {
+	if symlinkMode() && p.embedded() {
 		if err := materializePayload(p, home); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return 1
+		}
+	} else if symlinkMode() && p.hasAnyOverlay() {
+		if err := materializeOverlays(p, home); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			return 1
 		}
@@ -88,7 +93,11 @@ func runDeploy(p *Payload, names []string, home string, isUpdate bool) int {
 			failures++
 			continue
 		}
-		fmt.Printf("%s: deployed instructions + %d skill(s)\n", name, len(p.Skills))
+		note := ""
+		if p.hasOverlay(name) {
+			note = " (with overlay)"
+		}
+		fmt.Printf("%s: deployed instructions%s + %d skill(s)\n", name, note, len(p.Skills))
 	}
 	if failures > 0 {
 		return 1
@@ -98,7 +107,8 @@ func runDeploy(p *Payload, names []string, home string, isUpdate bool) int {
 
 func deployProvider(p *Payload, name, home string, manifest *Manifest) error {
 	pr := p.Providers[name]
-	instrSrc, skillsSrcRoot := payloadSourcePaths(p, home)
+	instrSrc := p.instructionsSourcePath(name, home)
+	skillsSrcRoot := p.skillsSourceRoot(home)
 
 	dest := pr.instructionsDest(home)
 	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
@@ -109,7 +119,7 @@ func deployProvider(p *Payload, name, home string, manifest *Manifest) error {
 			return err
 		}
 	} else {
-		if err := writeDestFile(dest, p.Instructions); err != nil {
+		if err := writeDestFile(dest, p.instructionsFor(name)); err != nil {
 			return err
 		}
 	}
@@ -258,6 +268,29 @@ func materializePayload(p *Payload, home string) error {
 			if err := writeDestFile(filepath.Join(skillsRoot, name, clean), content); err != nil {
 				return err
 			}
+		}
+	}
+	return materializeOverlays(p, home)
+}
+
+// materializeOverlays writes the composed instructions (base plus overlay)
+// for each overlay provider into the payload store, so provider files can
+// symlink to real files. Runs in both embedded and --source mode on symlink
+// platforms; the store copy is regenerated on every deploy.
+func materializeOverlays(p *Payload, home string) error {
+	dir := filepath.Join(payloadDir(home), "overlays")
+	if err := os.RemoveAll(dir); err != nil {
+		return err
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	for _, name := range overlayNames(p.Overlays) {
+		if !p.hasOverlay(name) {
+			continue
+		}
+		if err := writeDestFile(storeOverlayInstructionsPath(home, name), p.instructionsFor(name)); err != nil {
+			return err
 		}
 	}
 	return nil

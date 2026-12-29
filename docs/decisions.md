@@ -49,6 +49,16 @@ must be materialised to a real directory on disk (payload store) for provider
 files to symlink to; `--source` mode can symlink into the checkout directly.
 Windows copies from the same payload.
 
+## Batch 4 (2026-12-29)
+
+| Decision | Choice |
+| --- | --- |
+| Overlays | **Per-provider files in `overlays/`** — one optional `<provider>.md` per provider, named after its `providers.toml` key. Some CLIs need extra advice the others do not. |
+| Overlay composition | **Append** — the overlay goes after the base `AGENTS.md` under a `## Provider-specific instructions for <provider>` heading. No replace mode. Providers without an overlay get the base file byte-for-byte, as before. |
+| Bad overlays | **Fail at load** — an overlay naming a provider absent from `providers.toml` aborts payload loading. An empty or whitespace-only overlay counts as no overlay. |
+| Symlink targets | **Composed file in the store** — on symlink platforms an overlay provider links to `payload/overlays/<provider>.md` (generated at deploy time, in embedded and `--source` mode alike). Other providers keep their current target, so this change moves no existing links. Windows copies the composed bytes, as it copies the base today. |
+| `--source` freshness | **Redeploy to refresh** — composed files are snapshots from deploy time. Editing the base or overlay file in a checkout does not update overlay providers until the next deploy, unlike base-only providers whose links point into the checkout. |
+
 ## As built (v1)
 
 - Payload store: `~/.config/agentic-config/payload/`, manifest:
@@ -123,6 +133,11 @@ In priority order:
 - **Mode-dependent status**: `status` expects the exact symlink target for
   the current mode (embedded store vs `--source` checkout). Switching
   modes reports drift until you redeploy in the new mode. By design.
+- **Overlay freshness**: a provider with an overlay links to a composed
+  snapshot in the payload store, regenerated at deploy time. Editing
+  `AGENTS.md` or the overlay in a `--source` checkout reports drift under
+  `status` until you redeploy. Base-only providers in `--source` mode stay
+  live-linked to the checkout.
 - **update is not pull+rebuild**: it only reapplies the baked payload.
   Pulling the repo and running `make install` is a manual step.
 - **Skills**: only directories containing `SKILL.md` deploy; loose files

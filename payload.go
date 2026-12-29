@@ -13,7 +13,7 @@ import (
 	"github.com/pelletier/go-toml/v2"
 )
 
-//go:embed AGENTS.md providers.toml skills
+//go:embed AGENTS.md providers.toml skills overlays
 var embeddedFS embed.FS
 
 type FileContent struct {
@@ -34,11 +34,13 @@ type providersFile struct {
 }
 
 // Payload is the configuration to deploy: one instructions file, one
-// provider registry, and zero or more skills (name -> relpath -> content).
+// provider registry, zero or more skills (name -> relpath -> content), and
+// zero or more per-provider instruction overlays (provider -> content).
 type Payload struct {
 	Instructions FileContent
 	Providers    map[string]Provider
 	Skills       map[string]map[string]FileContent
+	Overlays     map[string]FileContent
 	SourceDir    string // checkout dir in --source mode; "" means embedded
 }
 
@@ -93,10 +95,28 @@ func loadPayload(source string) (*Payload, error) {
 		}
 	}
 
+	overlays := map[string]FileContent{}
+	for key, content := range files {
+		parts := strings.Split(key, "/")
+		if len(parts) != 2 || parts[0] != "overlays" {
+			continue
+		}
+		if !strings.HasSuffix(parts[1], ".md") || parts[1] == "README.md" {
+			continue
+		}
+		overlays[strings.TrimSuffix(parts[1], ".md")] = content
+	}
+	for _, name := range overlayNames(overlays) {
+		if _, ok := pf.Providers[name]; !ok {
+			return nil, fmt.Errorf("overlays/%s.md: unknown provider %q (known: %s)", name, name, strings.Join(providerNames(pf.Providers), ", "))
+		}
+	}
+
 	return &Payload{
 		Instructions: instr,
 		Providers:    pf.Providers,
 		Skills:       skills,
+		Overlays:     overlays,
 		SourceDir:    sourceDir,
 	}, nil
 }
@@ -110,7 +130,7 @@ func loadEmbeddedFiles() (map[string]FileContent, error) {
 		if d.IsDir() {
 			return nil
 		}
-		if path != "AGENTS.md" && path != "providers.toml" && !strings.HasPrefix(path, "skills/") {
+		if path != "AGENTS.md" && path != "providers.toml" && !strings.HasPrefix(path, "skills/") && !strings.HasPrefix(path, "overlays/") {
 			return nil
 		}
 		data, err := embeddedFS.ReadFile(path)
@@ -148,7 +168,7 @@ func loadSourceFiles(root string) (map[string]FileContent, error) {
 			if relSlash == ".git" || relSlash == "bin" {
 				return filepath.SkipDir
 			}
-			if relSlash != "." && !strings.HasPrefix(relSlash, "skills") {
+			if relSlash != "." && !strings.HasPrefix(relSlash, "skills") && !strings.HasPrefix(relSlash, "overlays") {
 				return filepath.SkipDir
 			}
 			return nil
@@ -156,7 +176,7 @@ func loadSourceFiles(root string) (map[string]FileContent, error) {
 		if !d.Type().IsRegular() {
 			return nil
 		}
-		if relSlash != "AGENTS.md" && relSlash != "providers.toml" && !strings.HasPrefix(relSlash, "skills/") {
+		if relSlash != "AGENTS.md" && relSlash != "providers.toml" && !strings.HasPrefix(relSlash, "skills/") && !strings.HasPrefix(relSlash, "overlays/") {
 			return nil
 		}
 		data, err := os.ReadFile(path)
@@ -245,6 +265,9 @@ func payloadDir(home string) string {
 func storeInstructionsPath(home string) string {
 	return filepath.Join(payloadDir(home), "AGENTS.md")
 }
+func storeOverlayInstructionsPath(home, provider string) string {
+	return filepath.Join(payloadDir(home), "overlays", provider+".md")
+}
 func storeSkillsRoot(home string) string {
 	return filepath.Join(payloadDir(home), "skills")
 }
@@ -252,13 +275,68 @@ func manifestPath(home string) string {
 	return filepath.Join(toolDir(home), "manifest.json")
 }
 
-// payloadSourcePaths returns where deploy links/copies from: the checkout in
-// --source mode, or the materialised store in embedded mode.
-func payloadSourcePaths(p *Payload, home string) (instructions string, skillsRoot string) {
-	if !p.embedded() {
-		return filepath.Join(p.SourceDir, "AGENTS.md"), filepath.Join(p.SourceDir, "skills")
+func overlayNames(overlays map[string]FileContent) []string {
+	names := make([]string, 0, len(overlays))
+	for name := range overlays {
+		names = append(names, name)
 	}
-	return storeInstructionsPath(home), storeSkillsRoot(home)
+	sort.Strings(names)
+	return names
+}
+
+// hasOverlay reports whether a provider has a non-empty overlay file.
+func (p *Payload) hasOverlay(provider string) bool {
+	content, ok := p.Overlays[provider]
+	return ok && strings.TrimSpace(string(content.Data)) != ""
+}
+
+func (p *Payload) hasAnyOverlay() bool {
+	for name := range p.Overlays {
+		if p.hasOverlay(name) {
+			return true
+		}
+	}
+	return false
+}
+
+// instructionsFor returns the instructions deployed to one provider: the
+// base file verbatim, or the base file with the provider overlay appended
+// under a heading.
+func (p *Payload) instructionsFor(provider string) FileContent {
+	if !p.hasOverlay(provider) {
+		return p.Instructions
+	}
+	composed := composeInstructions(p.Instructions.Data, p.Overlays[provider].Data, provider)
+	return FileContent{Data: composed, Mode: p.Instructions.Mode}
+}
+
+func composeInstructions(base, overlay []byte, provider string) []byte {
+	var b strings.Builder
+	b.WriteString(strings.TrimRight(string(base), " \t\r\n"))
+	b.WriteString("\n\n## Provider-specific instructions for " + provider + "\n\n")
+	b.WriteString(strings.TrimSpace(string(overlay)))
+	b.WriteByte('\n')
+	return []byte(b.String())
+}
+
+func (p *Payload) skillsSourceRoot(home string) string {
+	if !p.embedded() {
+		return filepath.Join(p.SourceDir, "skills")
+	}
+	return storeSkillsRoot(home)
+}
+
+// instructionsSourcePath returns where deploy links an instructions file
+// from on symlink platforms: the composed-file store for overlay providers,
+// the checkout in --source mode, or the payload store in embedded mode.
+func (p *Payload) instructionsSourcePath(provider, home string) string {
+	if p.hasOverlay(provider) {
+		return storeOverlayInstructionsPath(home, provider)
+	}
+	if !p.embedded() {
+		return filepath.Join(p.SourceDir, "AGENTS.md")
+	}
+	return storeInstructionsPath(home)
 }
 
 func skillNames(p *Payload) []string {
