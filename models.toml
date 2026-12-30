@@ -7,3 +7,10 @@ context_window = 32768
 max_tokens = 4096
 tools = true
 reasoning = true
+
+[providers.llama.models.qwen4]
+name = "Qwen4 35B A3B"
+context_window = 32768
+max_tokens = 4096
+tools = true
+reasoning = true
