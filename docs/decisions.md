@@ -15,7 +15,7 @@
 
 | Decision | Choice |
 | --- | --- |
-| Providers v1 | **Codex, OpenCode, Claude, Pi, Antigravity/Gemini** enabled. Copilot excluded. |
+| Providers v1 | **Codex, OpenCode, Claude, Pi, Antigravity/Gemini** enabled. Copilot excluded at that time. Copilot CLI was enabled later; see batch 7. |
 | Unverified paths | **Verify before enabling** each provider. |
 | Source location | **Bake into binary if possible**, else fully relative. Go `embed` makes baking possible — exact model TBD (batch 3). |
 | `update` | Pull + redeploy (abort on dirty tree). **Superseded by batch 3: redeploy embedded payload only.** |
@@ -77,6 +77,12 @@ Batch 4 composition and validation choices carry over unchanged.
 | Reflink | **FICLONE on Linux where supported, plain copy otherwise.** Implemented with `syscall.Syscall(SYS_IOCTL)` in `reflink_linux.go`, with no extra dependency. ext4, tmpfs, drvfs, and cross-device copies fall back to writing the payload bytes. Windows and other platforms plain-copy through the stub in `reflink_other.go`. |
 | Embedded payload store | **Reflink staging only.** On Linux the embedded payload still materialises to `~/.config/agentic-config/payload/` so reflink has a real source file. In `--source` mode only composed overlay content stages there; everything else reflinks straight from the checkout. Windows materialises nothing. Stale store files from symlink-era deploys are unused and harmless. |
 | Status | **One expectation.** Every artifact must be a regular file or directory whose bytes match the effective payload for that provider. No link-target checks remain, so switching between embedded and `--source` mode no longer reports drift by itself. A stale symlink where a copy belongs counts as drift. |
+
+## Batch 7 (2027-01-01)
+
+| Decision | Choice |
+| --- | --- |
+| Copilot CLI | **Enable as a provider.** Deploy global instructions to `~/.copilot/copilot-instructions.md` and skills to `~/.copilot/skills`, the personal customization paths documented for Copilot CLI. Existing overlays apply through the standard `overlay/copilot/` layout if Copilot-specific instructions or skills are needed. |
 
 ## As built (v1)
 
