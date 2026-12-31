@@ -37,3 +37,9 @@ instructions = "~/.pi/agent/AGENTS.md"
 skills_dir = "~/.pi/agent/skills"
 models_config = "~/.pi/agent/models.json"
 models_format = "pi"
+
+[providers.copilot]
+enabled = true
+# Copilot CLI reads personal instructions and skills from ~/.copilot.
+instructions = "~/.copilot/copilot-instructions.md"
+skills_dir = "~/.copilot/skills"
